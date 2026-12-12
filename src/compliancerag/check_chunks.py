@@ -1,0 +1,25 @@
+"""Sanity checks on data/processed/chunks.json."""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")
+chunks = json.loads(Path("data/processed/chunks.json").read_text(encoding="utf-8"))
+
+print("1) Lettered article headings hiding inside other chunks:")
+for c in chunks:
+    for line in c["text"].splitlines():
+        if re.match(r"^Article \d+[a-z]$", line.strip()):
+            print(f"   inside {c['label']}: {line.strip()}")
+
+print("\n2) Lines starting with 'THE SCHEDULE' anywhere in DPDP:")
+for c in chunks:
+    if c["regulation"] == "DPDP Act 2023":
+        for line in c["text"].splitlines():
+            if line.strip().upper().startswith("THE SCHEDULE"):
+                print(f"   inside {c['label']}: {line.strip()}")
+
+print("\n3) End of DPDP Section 44:")
+sec44 = next(c for c in chunks if c["id"] == "dpdp_act:section-44")
+print(sec44["text"][-600:])

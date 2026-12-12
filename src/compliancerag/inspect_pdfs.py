@@ -1,14 +1,14 @@
 import re
 from pathlib import Path
 
-import fitz  # this is PyMuPDF
+import pymupdf  # this is PyMuPDF
 
 RAW = Path("data/raw")
 
 
 def show_first_pages(pdf_name, pages=(0, 1, 2)):
     """Print the start of a few pages so we can see what the text looks like."""
-    doc = fitz.open(RAW / pdf_name)
+    doc = pymupdf.open(RAW / pdf_name)
     print(f"\n===== {pdf_name} | {len(doc)} pages =====")
     for p in pages:
         print(f"\n--- page {p + 1} ---")
@@ -17,7 +17,7 @@ def show_first_pages(pdf_name, pages=(0, 1, 2)):
 
 def find_lines(pdf_name, pattern, limit=15):
     """Print lines that match a pattern, with their page numbers."""
-    doc = fitz.open(RAW / pdf_name)
+    doc = pymupdf.open(RAW / pdf_name)
     hits = 0
     print(f"\n##### {pdf_name} | pattern: {pattern}")
     for i, page in enumerate(doc):
