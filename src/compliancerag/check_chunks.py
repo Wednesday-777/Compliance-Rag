@@ -23,3 +23,11 @@ for c in chunks:
 print("\n3) End of DPDP Section 44:")
 sec44 = next(c for c in chunks if c["id"] == "dpdp_act:section-44")
 print(sec44["text"][-600:])
+
+print("\n4) Articles whose first body line does not look like a paragraph start:")
+for c in chunks:
+    if c["kind"] == "article":
+        body = c["text"].split("\n")[1:]
+        first = body[0].strip() if body else ""
+        if not re.match(r"^(\d+\.|\()", first):
+            print(f"   {c['label']}: title='{c['title']}' | first line='{first[:60]}'")
