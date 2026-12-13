@@ -38,3 +38,9 @@ print("\n5) Unusual (non-ASCII) characters in all chunk text:")
 counter = Counter(ch for c in chunks for ch in c["text"] if ord(ch) > 127)
 for ch, n in counter.most_common(15):
     print(f"   {n:6d}  U+{ord(ch):04X}  {unicodedata.name(ch, '?')}")
+
+print("\n6) Where do leftover markers / Devanagari characters sit?")
+for c in chunks:
+    for line in c["text"].splitlines():
+        if "\u25bc" in line or re.search(r"[\u0900-\u097F]", line):
+            print(f"   {c['label']}: {line.strip()[:100]!r}")

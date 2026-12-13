@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 import pymupdf
+from nist_chunker import nist_chunks
 
 RAW = Path("data/raw")
 OUT = Path("data/processed")
@@ -24,7 +25,8 @@ def is_noise_dpdp(line):
         or line.startswith("THE GAZETTE OF INDIA")              # running header
         or line.startswith("[PART II")                          # running header
         or re.match(r"^SEC\.\s*\d+\s*\]", line) is not None     # running header
-        or re.match(r"^\d+ of \d{4}\.$", line) is not None      # footnotes like "21 of 2000."
+        or re.match(r"^\d+ of \d{4}\.$", line) is not None     # footnotes like "21 of 2000."
+        or re.search(r"[\u0900-\u097F]", line) is not None      # Hindi registration number
     )
 
 def read_lines(pdf_name, is_noise):
@@ -137,16 +139,17 @@ def chunk_document(lines, cfg):
         current = None
 
     for page, line in lines:
-        # 0) EUR-Lex amendment markers: remember the state, drop the line
-        if re.match(r"^▼[BM]\d*$", line):
+        # EUR-Lex amendment markers: remember the state, drop the line
+        if re.match(r"^▼[BM]\d*(\s*_+)?$", line):
             state = "B" if line == "▼B" else "M"
+            if current is not None and line.endswith("_"):
+                current["amended"] = True
             continue
-
-        # 0b) end of the Act's body (DPDP: the Schedule table is read separately)
+        # end of the Act's body (DPDP: the Schedule table is read separately)
         if cfg["stop_re"] and re.match(cfg["stop_re"], line):
             break
 
-        # a) the line right after "Article N" is that article's title
+        # the line right after "Article N" is that article's title
         if want_title == 1:
             current["title"] = line
             want_title = 2
@@ -163,7 +166,7 @@ def chunk_document(lines, cfg):
             want_title = 0
             # otherwise fall through and treat this line normally
 
-        # b) chapter / section headings close the current chunk
+        # chapter / section headings close the current chunk
         m = re.match(cfg["chapter_re"], line)
         if m:
             flush()
@@ -173,7 +176,7 @@ def chunk_document(lines, cfg):
             flush()
             continue
 
-        # c) an annex starts a new chunk
+        # an annex starts a new chunk
         if cfg["extra_re"]:
             m = re.match(cfg["extra_re"], line)
             if m:
@@ -182,8 +185,8 @@ def chunk_document(lines, cfg):
                 current = new_chunk(label, cfg["extra_name"].lower(), page, None)
                 continue
 
-        # d) a numbered unit, but ONLY if it is the one we expect next:
-        #    either the next number (5 after 4) or the next letter (4a after 4)
+        # a numbered unit, but ONLY if it is the one we expect next:
+        # either the next number (5 after 4) or the next letter (4a after 4)
         m = re.match(cfg["unit_re"], line)
         if m:
             num = int(m.group("num"))
@@ -203,7 +206,7 @@ def chunk_document(lines, cfg):
                     current["lines"].append(line)
                 continue
 
-        # e) ordinary text belongs to the open chunk (front matter is dropped)
+        # ordinary text belongs to the open chunk (front matter is dropped)
         if current is not None:
             if state == "M":
                 current["amended"] = True
@@ -253,7 +256,7 @@ def schedule_chunks(items, page):
     return chunks
 
 
-#  5. Report and run 
+# 5. Report and run 
 
 def report(chunks):
     for reg in sorted({c["regulation"] for c in chunks}):
@@ -296,6 +299,8 @@ def main():
     dpdp_lines, schedule_rows, last_page = read_dpdp()
     chunks += chunk_document(dpdp_lines, DPDP_CFG)
     chunks += schedule_chunks(parse_schedule(schedule_rows), last_page)
+    nist, _, _ = nist_chunks()
+    chunks += nist
 
     (OUT / "chunks.json").write_text(
         json.dumps(chunks, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -305,6 +310,7 @@ def main():
     show(chunks, "dpdp_act:schedule-item-1", 400)
     show(chunks, "dpdp_act:schedule-item-6", 500)
     show_tail(chunks, "dpdp_act:section-44", 300)
+    show(chunks, "nist_ai_rmf:govern-1.2", 400)
 
 
 if __name__ == "__main__":
