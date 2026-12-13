@@ -130,7 +130,9 @@ def chunk_document(lines, cfg):
         heading = current["label"]
         if current["title"]:
             heading += " — " + current["title"]
-        current["text"] = heading + "\n" + "\n".join(current.pop("lines"))
+        text = heading + "\n" + "\n".join(current.pop("lines"))
+        # a soft hyphen at a line end means "this word was split": glue it back together
+        current["text"] = text.replace("\u00ad\n", "").replace("\u00ad", "")
         chunks.append(current)
         current = None
 

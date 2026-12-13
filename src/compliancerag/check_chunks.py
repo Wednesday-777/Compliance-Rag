@@ -3,6 +3,8 @@ import json
 import re
 import sys
 from pathlib import Path
+import unicodedata
+from collections import Counter
 
 sys.stdout.reconfigure(encoding="utf-8")
 chunks = json.loads(Path("data/processed/chunks.json").read_text(encoding="utf-8"))
@@ -31,3 +33,8 @@ for c in chunks:
         first = body[0].strip() if body else ""
         if not re.match(r"^(\d+\.|\()", first):
             print(f"   {c['label']}: title='{c['title']}' | first line='{first[:60]}'")
+
+print("\n5) Unusual (non-ASCII) characters in all chunk text:")
+counter = Counter(ch for c in chunks for ch in c["text"] if ord(ch) > 127)
+for ch, n in counter.most_common(15):
+    print(f"   {n:6d}  U+{ord(ch):04X}  {unicodedata.name(ch, '?')}")
