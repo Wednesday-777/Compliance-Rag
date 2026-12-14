@@ -10,7 +10,7 @@ RAW = Path("data/raw")
 
 FUNCS = "GOVERN|MAP|MEASURE|MANAGE"
 CATEGORY_RE = re.compile(rf"^({FUNCS}) (\d+):\s*(.*)$")           # "GOVERN 1:"
-SUBCATEGORY_RE = re.compile(rf"^({FUNCS}) (\d+)\.(\d+):\s*(.*)$")  # "GOVERN 1.1: ..."
+SUBCATEGORY_RE = re.compile(rf"^({FUNCS}) (\d+)\.(\d+):\s*(.*)$") # "GOVERN 1.1: ..."
 
 # The real framework has exactly this many subcategories per function.
 EXPECTED = {"GOVERN": 19, "MAP": 18, "MEASURE": 22, "MANAGE": 13}
